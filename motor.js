@@ -1,179 +1,168 @@
-// DIA 1 - DATOS
-
-const registro = require ("./db.js")
 
 
-// Creamos un array global para el almacenamiento de los valores(precios) ya que lo estaremos usando mucho.
-let totalValores= []
+const registros = require("./db.js");
 
-for (let i=0; i < registro.length;i++)  {
-    totalValores.push(registro[i].valor)
-    }
+//NIVEL 1
 
+// Formateamos un numero a nuestra moneda local.
+function moneda(numero) {
+    return "$" + numero.toLocaleString("es-CO");
+}
 
-//Mostramos el registro solicitado y usamos un caso borde
+// Devolveemos un solo registro de nuestra DB, con columnas alineadas
 function mostrarRegistro(registro) {
-    if(!registro){
-    return "Este registro no esta en la lista"
+    if (!registro) {
+        return "Este registro no está en la lista";
     }
 
-    return `Persona: ${registro.persona} categoria: ${registro.categoria}  Dia: ${registro.dia} valor: ${registro.valor}  Cantidad: ${registro.cantidad}`
+    return `${registro.persona.padEnd(15)}| ${registro.categoria.padEnd(10)}| Día ${registro.dia} | ${moneda(registro.valor).padStart(8)} | x${registro.cantidad}`;
 }
 
-//Mostramos todos los registros que tenemos.
-
+// Aqui usamos nuestra funcion mostrarRegistros para mostrar todos los registros de nuestra DB.
 function listarTodo(datos) {
-    for(let i=0;i<datos.length;i++){
-        console.log (mostrarRegistro(datos[i]))
+    for (let i = 0; i < datos.length; i++) {
+        console.log("  " + mostrarRegistro(datos[i]));
     }
-    
 }
 
 
+//NIVEL 2
 
-// DIA 2 - REPORTES
+// Aqui sumamos todos los valores y los retornamos.
+function totalGeneral(datos) {
+    let suma = 0;
 
-    // 	totalGeneral(datos) - SUM VALORES
-function totalGeneral (reg,totalValores){
-        if(!reg) return "Este valor no esta en la lista"
+    for (let i = 0; i < datos.length; i++) {
+        suma += datos[i].valor;
+    }
 
-        let SumValores = totalValores.reduce((sumarvalores,listaValores)=> sumarvalores + listaValores,0)
-        return SumValores
+    return suma;
 }
 
+// Aqui vamso a devolver el promedio por valor de cada registro y realizamos un caso borde
+function promedio(datos) {
+    if (datos.length === 0) return 0;
 
-
-
-    // promedio(datos) - PROM VALORES
-
-
-function promedio(totalValores) {
-    
-        let SumValores = totalValores.reduce((sumarvalores,listaValores)=> sumarvalores + listaValores,0)
-        let average = SumValores / totalValores.length
-        return average
+    return totalGeneral(datos) / datos.length;
 }
-   
-    
-    // 	registroMayor(datos) -Devuelve el registro con el valor más alto
 
-function registroMayor(totalValores) {
-        let mayorList = totalValores[0]
+// Devolvemos el registro con el valor mas alto y realizamos un caso borde.
+function registroMayor(datos) {
+    if (datos.length === 0) return null;
 
-        for (let i = 1; i < totalValores.length;i++){
-            if(mayorList < totalValores[i]){ 
-                mayorList = totalValores[i]
-            }
+    let mayor = datos[0];
+
+    for (let i = 1; i < datos.length; i++) {
+        if (datos[i].valor > mayor.valor) {
+            mayor = datos[i];
         }
-        return mayorList
     }
 
-
-
-// filtrarPorCategoria(datos, categoria) -Devuelve un arreglo con los registros de esa categoría
-
-function filtrarPorCategoria(registro, categoria){
-
-     for(let i=0;i<registro.length;i++){
-        if(registro[i].categoria == categoria)
-            console.log (registro [i]) 
-    }
-
-}
-filtrarPorCategoria(registro,"EnlatAdos")
-
-// totalesPorCategoria(datos) - Devuelve un objeto con el total de valor de cada categoría
-
-function totalesPorCategoria (registro, categoria){
-    let categoriaValor = []
-
-    for (let i=0; i < registro.length;i++)  {
-        if(registro[i].categoria == categoria)
-            categoriaValor.push(registro[i].valor)
-    }
-   
-    for(let i=0;i<categoria.length;i++){
-     if(registro[i].categoria == categoria) {
-          let SumCategoria = categoriaValor.reduce((sumarvalores,listaValores)=> sumarvalores + listaValores,0)
-          return `categoria: ${categoria} valorTotal: ${SumCategoria}`
-     }
-          
-    }
-        
-}   
-
-
-// Devuelve el numero de personas que tenemos
-
-function personasUnicas(data){
-    let nombres = new Set()
-    for(let i = 0; i < data.length;i++){
-        nombres.add(data[i].persona)
-    }
-   
-    
-    return `Tenemos ${nombres.size} personas diferentes.`
-
+    return mayor;
 }
 
-//Devuelme el los registros recurrentes
-function recurrentesRapido(data){
-    let recurrentes = new Set()
-    let newSet = new Set()
-    for (let value of data){
-        if(newSet.has(value.persona)){
-            recurrentes.add(value.persona)
-        } else newSet.add(value.persona)
-    }
-    
-    return [...recurrentes]
+//Devolvemos el registro de la categoria buscada. Realizamos un caso borde para no distinguir minusculas/mayus.
+function filtrarPorCategoria(datos, categoria) {
+    let resultado = [];
+    let buscada = categoria.toLowerCase();
 
+    for (let i = 0; i < datos.length; i++) {
+        if (datos[i].categoria.toLowerCase() === buscada) {
+            resultado.push(datos[i]);
+        }
+    }
+
+    return resultado;
 }
 
-// Devuelve los recurrentes con una eficiencia cuadratica
+// En esta funcion devolvemos el total por cada categoria y el caso borde para un Vacio.
+function totalesPorCategoria(datos) {
+    let totales = {};
+
+    for (let i = 0; i < datos.length; i++) {
+        let cat = datos[i].categoria;
+
+        if (totales[cat] === undefined) {
+            totales[cat] = 0;
+        }
+
+        totales[cat] += datos[i].valor;
+    }
+
+    return totales;
+}
+
+
+// Nivel 3
+
+// En esta funcion devolvemos cuantas personas unicas hay en la DB.
+function personasUnicas(datos) {
+    let nombres = new Set();
+
+    for (let i = 0; i < datos.length; i++) {
+        nombres.add(datos[i].persona);
+    }
+
+    return nombres.size;
+}
+
+// En esta funcion 0n2 vamos a ver como seria la busqueda de las personas recurrentes.
 function recurrentesLento(datos, contador = { pasos: 0 }) {
     let recurrentes = [];
 
     for (let i = 0; i < datos.length; i++) {
         let apariciones = 0;
+        let primera = -1;
 
         for (let j = 0; j < datos.length; j++) {
             contador.pasos++;
 
             if (datos[i].persona === datos[j].persona) {
                 apariciones++;
+                if (primera === -1) primera = j;
             }
         }
-
-        if (apariciones > 1 && !recurrentes.includes(datos[i].persona)) {
+        if (apariciones > 1 && primera === i) {
             recurrentes.push(datos[i].persona);
         }
     }
 
-    console.log("Total de comparaciones:", contador.pasos);
-
     return recurrentes;
 }
 
+// En esta funcion realizamos la misma tarea anterior pero mucho mas eficiente (On)
+function recurrentesRapido(datos, contador = { pasos: 0 }) {
+    let vistos = new Set();
+    let recurrentes = new Set();
 
-// Devuelve la categoria mas recurrente
+    for (let i = 0; i < datos.length; i++) {
+        contador.pasos++;
 
-function categoriaEstrella(datos) {
-    let categorias = new Map();
+        let persona = datos[i].persona;
 
-    for (let registro of datos) {
-        let categoria = registro.categoria;
-
-        if (categorias.has(categoria)) {
-            categorias.set(categoria, categorias.get(categoria) + 1);
+        if (vistos.has(persona)) {
+            recurrentes.add(persona);
         } else {
-            categorias.set(categoria, 1);
+            vistos.add(persona);
         }
     }
+
+    return [...recurrentes];
+}
+
+// Aqui vamos a devolver la categoria que mas registros posee. 
+function categoriaEstrella(datos) {
+    let conteo = new Map();
+
+    for (let i = 0; i < datos.length; i++) {
+        let cat = datos[i].categoria;
+        conteo.set(cat, (conteo.get(cat) || 0) + 1);
+    }
+
     let max = 0;
     let ganadora = null;
 
-    for (let [categoria, cantidad] of categorias) {
+    for (let [categoria, cantidad] of conteo) {
         if (cantidad > max) {
             max = cantidad;
             ganadora = categoria;
@@ -183,25 +172,27 @@ function categoriaEstrella(datos) {
     return ganadora;
 }
 
-// Devuelve la si existen dos valores que sumen el objetivo
+// Aqui vamos a motsrar dos registros cuyo valor sumen el objetivo
 function parQueSuma(datos, objetivo) {
-    let registros = new Map();
+    let vistos = new Map(); 
 
-    for (let registro of datos) {
-        let complemento = objetivo - registro.valor;
+    for (let i = 0; i < datos.length; i++) {
+        let complemento = objetivo - datos[i].valor;
 
-        if (registros.has(complemento)) {
-            return [registros.get(complemento), registro];
+        if (vistos.has(complemento)) {
+            return [vistos.get(complemento), datos[i]];
         }
 
-        registros.set(registro.valor, registro);
+        vistos.set(datos[i].valor, datos[i]);
     }
 
     return null;
 }
 
 
-//Atendemos los clientes en cola
+//NIVEL 3
+
+// Aqui creemos una cola para atender a los clientes de forma ordenada (Primero en llegar primero en salir)
 class Cola {
     constructor() {
         this.fila = [];
@@ -218,22 +209,19 @@ class Cola {
 
         return this.fila.shift();
     }
+
+    tamaño() {
+        return this.fila.length;
+    }
 }
 
-
-
-
-// registro.forEach(compra => {
-//     cola.llegar(compra);
-// });
-
-// Aqui podemos agregar nuevos registros
+// Aqui solo usamos una pila para egragar al final
 function agregarRegistro(datos, registro) {
     datos.push(registro);
     return datos;
 }
 
-//Aqui podemos eliminar los registros
+// Usamos deshacer para quitar el ultimo
 function deshacer(datos) {
     if (datos.length === 0) {
         return "No hay registros para deshacer";
@@ -245,166 +233,214 @@ function deshacer(datos) {
 
 
 
-// ==========================================
-// ZONA DE PRUEBAS - TIENDA DE BARRIO
-// ==========================================
+// ZONA DE PRUEBAS 
 
-let valoresPrueba = registro.map(compra => compra.valor);
+const ANCHO = 62;
+let aprobadas = 0;
+let totalChecks = 0;
 
-
-// ==========================================
-// NIVEL 1 - OPERACIONES BÁSICAS
-// ==========================================
-
-console.group("NIVEL 1 - OPERACIONES BÁSICAS");
-
-console.log("1. Mostrar un registro:");
-console.log(mostrarRegistro(registro[0]));
-
-console.log("2. Mostrar registro inexistente:");
-console.log(mostrarRegistro(null));
-
-console.log("3. Listar todos los registros:");
-listarTodo(registro);
-
-console.log("4. Total de registros:", registro.length);
-
-console.groupEnd();
-
-
-// ==========================================
-// NIVEL 2 - REPORTES Y ANÁLISIS
-// ==========================================
-
-console.group("NIVEL 2 - REPORTES Y ANÁLISIS");
-
-console.log("1. Total general de ventas:");
-console.log(totalGeneral(registro, valoresPrueba));
-
-console.log("2. Promedio de ventas:");
-console.log(promedio(valoresPrueba));
-
-console.log("3. Registro con mayor valor:");
-console.log(registroMayor(valoresPrueba));
-
-console.log("4. Filtrar por categoría - Aseo:");
-filtrarPorCategoria(registro, "Aseo");
-
-console.log("5. Total de ventas por categoría:");
-
-let categoriasPrueba = [
-    "Aseo",
-    "Granos",
-    "Lácteos",
-    "Legumbres",
-    "Enlatados"
-];
-
-for (let categoria of categoriasPrueba) {
-    console.log(totalesPorCategoria(registro, categoria));
+function titulo(texto) {
+    console.log("\n" + "═".repeat(ANCHO));
+    console.log("  " + texto);
+    console.log("═".repeat(ANCHO));
 }
 
-console.log("6. Cantidad de personas únicas:");
-console.log(personasUnicas(registro));
+function subtitulo(texto) {
+    console.log("\n▸ " + texto);
+    console.log("  " + "─".repeat(ANCHO - 4));
+}
 
-console.log("7. Personas recurrentes - versión rápida:");
-console.log(recurrentesRapido(registro));
+function verificar(descripcion, condicion) {
+    totalChecks++;
+    if (condicion) aprobadas++;
+    console.log(`  ${condicion ? "✔" : "✘"} ${descripcion}`);
+}
 
-console.log("8. Personas recurrentes - versión lenta:");
-const pasosLentos = {pasos : 0}
-console.log(recurrentesLento(registro,pasosLentos));
+function nombresIguales(a, b) {
+    if (a.length !== b.length) return false;
 
+    for (let i = 0; i < a.length; i++) {
+        let encontrado = false;
+        for (let j = 0; j < b.length; j++) {
+            if (a[i] === b[j]) encontrado = true;
+        }
+        if (!encontrado) return false;
+    }
 
-console.log("9. Categoría estrella:");
-console.log(categoriaEstrella(registro));
+    return true;
+}
 
-console.log("10. Par de compras que suma $50.000:");
-console.log(parQueSuma(registro, 50000));
+function tieneNaN(valor) {
+    return typeof valor === "number" && isNaN(valor);
+}
 
-console.groupEnd();
+function cantidadClaves(objeto) {
+    let n = 0;
+    for (let clave in objeto) n++;
+    return n;
+}
 
-
-// ==========================================
-// NIVEL 3 - ESTRUCTURAS DE DATOS
-// ==========================================
-
-console.group("NIVEL 3 - ESTRUCTURAS DE DATOS");
-
-
-
-console.group("1. COLA - QUEUE");
-
-const colaPrueba = new Cola();
-
-colaPrueba.llegar(registro[0]);
-colaPrueba.llegar(registro[1]);
-colaPrueba.llegar(registro[2]);
-
-console.log("Fila inicial:");
-console.log(colaPrueba.fila);
-
-console.log("Cliente atendido:");
-console.log(colaPrueba.atender());
-
-console.log("Fila después de atender:");
-console.log(colaPrueba.fila);
-
-console.log("Siguiente cliente:");
-console.log(colaPrueba.fila[0]);
-
-console.groupEnd();
+console.log("\n╔" + "═".repeat(ANCHO) + "╗");
+console.log("║" + "MOTOR - TIENDA DE BARRIO".padStart(43).padEnd(ANCHO) + "║");
+console.log("╚" + "═".repeat(ANCHO) + "╝");
 
 
-console.group("2. PILA - STACK");
+// Nivel 1
+titulo("NIVEL 1 · DATOS");
 
-let datosPrueba = [...registro];
+subtitulo("Un registro");
+console.log("  " + mostrarRegistro(registros[0]));
 
-console.log("Cantidad inicial de registros:");
-console.log(datosPrueba.length);
+subtitulo("Registro inexistente");
+console.log("  " + mostrarRegistro(null));
 
-const nuevaCompra = {
-    persona: "Carlos",
-    categoria: "Granos",
-    dia: 7,
-    valor: 25000,
-    cantidad: 3
-};
+subtitulo(`Listado completo (${registros.length} registros)`);
+console.log("  " + "Persona".padEnd(15) + "| " + "Categoría".padEnd(10) + "| Día   | " + "Valor".padStart(8) + " | Cant");
+console.log("  " + "─".repeat(ANCHO - 4));
+listarTodo(registros);
 
-console.log("Agregar nuevo registro:");
+
+// Nivel 2
+titulo("NIVEL 2 · REPORTES");
+
+subtitulo("Total general y promedio");
+console.log("  Total general : " + moneda(totalGeneral(registros)));
+console.log("  Promedio      : " + moneda(Math.round(promedio(registros))));
+
+subtitulo("Registro con el valor más alto");
+console.log("  " + mostrarRegistro(registroMayor(registros)));
+
+subtitulo("Filtrar por categoría: Aseo");
+let aseo = filtrarPorCategoria(registros, "Aseo");
+for (let i = 0; i < aseo.length; i++) {
+    console.log("  " + mostrarRegistro(aseo[i]));
+}
+console.log(`  → ${aseo.length} registros`);
+
+subtitulo("Totales por categoría");
+let totales = totalesPorCategoria(registros);
+let granTotal = totalGeneral(registros);
+for (let cat in totales) {
+    let porcentaje = Math.round((totales[cat] / granTotal) * 100);
+    let barra = "█".repeat(Math.round(porcentaje / 2));
+    console.log(`  ${cat.padEnd(10)} ${moneda(totales[cat]).padStart(9)}  ${String(porcentaje).padStart(2)}%  ${barra}`);
+}
+
+
+// Nivel 3
+titulo("NIVEL 3 · SET Y MAP");
+
+subtitulo("Personas únicas");
+console.log(`  Hay ${personasUnicas(registros)} personas distintas en ${registros.length} registros`);
+
+subtitulo("Personas recurrentes");
+let pasosLento = { pasos: 0 };
+let pasosRapido = { pasos: 0 };
+let recLento = recurrentesLento(registros, pasosLento);
+let recRapido = recurrentesRapido(registros, pasosRapido);
+console.log("  Versión lenta  : " + recLento.join(", "));
+console.log("  Versión rápida : " + recRapido.join(", "));
+
+subtitulo("Categoría estrella (más registros)");
+console.log("  " + categoriaEstrella(registros));
+
+subtitulo("Par de compras que suma $50.000");
+let par = parQueSuma(registros, 50000);
+if (par) {
+    console.log("  " + mostrarRegistro(par[0]));
+    console.log("  " + mostrarRegistro(par[1]));
+} else {
+    console.log("  No existe ningún par que sume ese valor");
+}
+
+subtitulo("Par de compras que suma $35.600");
+par = parQueSuma(registros, 35600);
+if (par) {
+    console.log("  " + mostrarRegistro(par[0]));
+    console.log("  " + mostrarRegistro(par[1]));
+} else {
+    console.log("  No existe ningún par que sume ese valor");
+}
+
+subtitulo("Par imposible ($1)");
+console.log("  Resultado: " + parQueSuma(registros, 1));
+
+
+// Nivel 4
+titulo("NIVEL 4 · COLA Y PILA");
+
+subtitulo("COLA (el primero que llega es el primero que se atiende)");
+const fila = new Cola();
+fila.llegar(registros[0]);
+fila.llegar(registros[1]);
+fila.llegar(registros[2]);
+console.log(`  Llegaron: ${registros[0].persona}, ${registros[1].persona}, ${registros[2].persona}`);
+console.log("  Atendido 1: " + fila.atender().persona);
+console.log("  Atendido 2: " + fila.atender().persona);
+console.log("  Atendido 3: " + fila.atender().persona);
+console.log("  Atendido 4 (fila vacía): " + fila.atender());
+
+subtitulo("PILA (deshacer quita el último que se agregó)");
+let datosPrueba = [...registros];
+const nuevaCompra = { persona: "Carlos", categoria: "Granos", dia: 7, valor: 25000, cantidad: 3 };
+console.log("  Registros al inicio      : " + datosPrueba.length);
 agregarRegistro(datosPrueba, nuevaCompra);
-
-console.log("Cantidad después de agregar:");
-console.log(datosPrueba.length);
-
-console.log("Deshacer última operación:");
-console.log(deshacer(datosPrueba));
-
-console.log("Cantidad después de deshacer:");
-console.log(datosPrueba.length);
-
-console.groupEnd();
-
-console.groupEnd();
+console.log("  Después de agregar       : " + datosPrueba.length);
+console.log("  Deshacer quita a         : " + deshacer(datosPrueba).persona);
+console.log("  Después de deshacer      : " + datosPrueba.length);
+console.log("  Deshacer en pila vacía   : " + deshacer([]));
 
 
-// ==========================================
-// NIVEL 5 - CONTADOR DE PASOS
-// ==========================================
+// Nivel 5
+titulo("NIVEL 5 · COSTO");
 
-console.group("NIVEL 5 - CONTADOR DE PASOS");
-
-console.log("Versión lenta:");
-console.log(recurrentesLento(registro));
-
-console.log("Versión rápida:");
-console.log(recurrentesRapido(registro));
-
-console.groupEnd();
+subtitulo(`Conteo de pasos con ${registros.length} registros`);
+console.log("  Función             Big O    Pasos");
+console.log("  " + "─".repeat(34));
+console.log("  recurrentesLento    O(n²)    " + String(pasosLento.pasos).padStart(5));
+console.log("  recurrentesRapido   O(n)     " + String(pasosRapido.pasos).padStart(5));
+console.log(`  → La rápida hace ${Math.round(pasosLento.pasos / pasosRapido.pasos)} veces menos pasos`);
 
 
-// ==========================================
-// FIN DE LAS PRUEBAS
-// ==========================================
 
-console.log("FIN DE TODAS LAS PRUEBAS");
-console.log(parQueSuma(registro, 35600))
+// ---------- VERIFICACIÓN ----------
+titulo("VERIFICACIÓN DE REQUISITOS");
+
+subtitulo("Datos");
+verificar("Hay 24 registros o más", registros.length >= 24);
+
+subtitulo("Con arreglo vacío no falla ni devuelve NaN");
+verificar("totalGeneral([]) = 0", totalGeneral([]) === 0);
+verificar("promedio([]) = 0 (no NaN)", promedio([]) === 0 && !tieneNaN(promedio([])));
+verificar("registroMayor([]) = null", registroMayor([]) === null);
+verificar("filtrarPorCategoria([]) = []", filtrarPorCategoria([], "Aseo").length === 0);
+verificar("totalesPorCategoria([]) = {}", cantidadClaves(totalesPorCategoria([])) === 0);
+verificar("personasUnicas([]) = 0", personasUnicas([]) === 0);
+verificar("recurrentesLento([]) = []", recurrentesLento([]).length === 0);
+verificar("recurrentesRapido([]) = []", recurrentesRapido([]).length === 0);
+verificar("categoriaEstrella([]) = null", categoriaEstrella([]) === null);
+verificar("parQueSuma([]) = null", parQueSuma([], 1000) === null);
+verificar("atender() con fila vacía responde", typeof new Cola().atender() === "string");
+verificar("deshacer() sin registros responde", typeof deshacer([]) === "string");
+
+subtitulo("Resultados correctos");
+verificar("registroMayor devuelve un registro", typeof registroMayor(registros) === "object");
+verificar("personasUnicas devuelve un número", typeof personasUnicas(registros) === "number");
+verificar("lento y rápido devuelven las mismas personas", nombresIguales(recLento, recRapido));
+verificar("la rápida recorre los datos una sola vez (pasos = n)", pasosRapido.pasos === registros.length);
+verificar("la lenta hace n × n comparaciones", pasosLento.pasos === registros.length * registros.length);
+verificar("la cola respeta el orden de llegada", (function () {
+    let c = new Cola();
+    c.llegar({ persona: "A" });
+    c.llegar({ persona: "B" });
+    return c.atender().persona === "A" && c.atender().persona === "B";
+})());
+verificar("deshacer quita el último agregado", (function () {
+    let d = [...registros];
+    agregarRegistro(d, nuevaCompra);
+    return deshacer(d) === nuevaCompra && d.length === registros.length;
+})());
+
+console.log("\n" + "═".repeat(ANCHO));
+console.log(`  RESULTADO: ${aprobadas}/${totalChecks} comprobaciones correctas ${aprobadas === totalChecks ? "✔" : "✘"}`);
+console.log("═".repeat(ANCHO) + "\n");

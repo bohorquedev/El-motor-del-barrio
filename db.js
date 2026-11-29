@@ -30,4 +30,5 @@ const registro = [
     { persona: "Don Ignacio", categoria: "Legumbres", dia: 3, valor: 14000, cantidad: 1 },
     { persona: "Doña Lenny", categoria: "Granos", dia: 5, valor: 36200, cantidad: 5 },
 ];
-module.exports = registro
+
+module.exports = registro;
