@@ -7,7 +7,7 @@ INTEGRANTES:
 - JUAN MIGUEL
 - SANTIAGO ALZATE
 
-PREYECTO: Tienda de barrio
+PREYECTO: Tienda de barrio.
 
 INSTRUCCIONES: 
 
